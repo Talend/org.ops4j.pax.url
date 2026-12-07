@@ -301,6 +301,13 @@
         </testResources>
         <plugins>
             <plugin>
+                <!-- This fork is deployed to GitHub Packages (global-artifacts), not Maven Central:
+                     disable the parent's extension, which replaces the deploy phase and needs an `ossrh-central` server -->
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <extensions>false</extensions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <executions>
