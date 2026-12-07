@@ -308,6 +308,13 @@
                 <extensions>false</extensions>
             </plugin>
             <plugin>
+                <!-- Same for the Nexus staging extension (inherited from the ops4j parent): it replaces maven-deploy
+                     with its own deploy mojo, which the parent pom skips, so nothing would be deployed -->
+                <groupId>org.sonatype.plugins</groupId>
+                <artifactId>nexus-staging-maven-plugin</artifactId>
+                <extensions>false</extensions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <executions>
