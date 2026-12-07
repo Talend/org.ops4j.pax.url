@@ -136,6 +136,9 @@ public class AetherBasedResolver implements MavenResolver {
     private static final String PROXY_USER = "proxyUser";
     private static final String PROXY_PASSWORD = "proxyPassword";
     private static final String NON_PROXY_HOSTS = "nonProxyHosts";
+    /** {@code user:password@} part of a URL, masked in logs and exception messages (DPE-4867). */
+    private static final java.util.regex.Pattern URL_CREDENTIALS =
+            java.util.regex.Pattern.compile("(?i)([a-z][a-z0-9+.-]*://)[^/@\\s]*@");
 
     final private RepositorySystem m_repoSystem;
     final private MavenConfiguration m_config;
@@ -797,16 +800,33 @@ public class AetherBasedResolver implements MavenResolver {
         List<String> messages = new ArrayList<>(resultExceptions.size());
         List<Exception> suppressed = new ArrayList<>();
         for (Exception ex : resultExceptions) {
-            messages.add(ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage());
-            suppressed.add(ex);
+            messages.add(ex.getMessage() == null ? ex.getClass().getName() : maskCredentials(ex.getMessage()));
+            suppressed.add(maskedCopy(ex));
         }
-        IOException exception = new IOException(newMavenException.getMessage() + ": " + messages, newMavenException);
+        IOException exception = new IOException(maskCredentials(newMavenException.getMessage()) + ": " + messages, newMavenException);
         for (Exception ex : suppressed) {
             exception.addSuppressed(ex);
         }
         LOG.warn(exception.getMessage(), exception);
 
         return exception;
+    }
+
+    /**
+     * Replaces the {@code user:password@} part of any URL in the text, so that credentials
+     * of remote repositories never end up in logs or exception messages (DPE-4867).
+     */
+    static String maskCredentials(String text) {
+        return text == null ? null : URL_CREDENTIALS.matcher(text).replaceAll("$1***@");
+    }
+
+    /** Copy of the exception (with the same stack trace) whose message and causes carry no credentials. */
+    private static Exception maskedCopy(Throwable t) {
+        String name = t.getClass().getName();
+        String msg = t.getMessage() == null ? name : name + ": " + maskCredentials(t.getMessage());
+        Exception copy = new Exception(msg, t.getCause() == null ? null : maskedCopy(t.getCause()));
+        copy.setStackTrace(t.getStackTrace());
+        return copy;
     }
 
     @Override
